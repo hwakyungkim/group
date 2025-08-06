@@ -1,0 +1,5 @@
+{
+  "name": "Finite Group Explorer",
+  "description": "An application to visualize and explore finite groups like Z_n, U(n), and Z_n x Z_m with summaries from Gemini AI.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,704 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finite Group Explorer</title>
+    
+    <style>
+        :root {
+            --primary-color: #4A90E2;
+            --secondary-color: #50E3C2;
+            --background-color: #f8f9fa;
+            --text-color: #333;
+            --card-bg-color: #ffffff;
+            --border-color: #dee2e6;
+            --identity-bg-color: #FFFBEB; /* Light yellow */
+            --identity-border-color: #FADB14;
+            --warning-bg-color: #fff3cd;
+            --warning-text-color: #856404;
+            --header-font: 'Noto Serif KR', serif;
+            --body-font: 'Roboto', sans-serif;
+        }
+
+        body {
+            font-family: var(--body-font);
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        #app {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 20px;
+        }
+
+        header h1 {
+            font-family: var(--header-font);
+            font-size: 2.5em;
+            color: var(--primary-color);
+            margin-bottom: 0.2em;
+        }
+
+        header p {
+            font-size: 1.1em;
+            color: #666;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 40px;
+            padding: 20px;
+            background-color: var(--card-bg-color);
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .controls-info {
+            width: 100%;
+            text-align: center;
+            color: #555;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group label {
+            font-weight: 500;
+        }
+
+        .controls input[type="number"] {
+            width: 80px;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 1em;
+            text-align: center;
+        }
+
+        .controls button {
+            padding: 10px 20px;
+            font-size: 1em;
+            font-weight: 500;
+            color: white;
+            background-color: var(--primary-color);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .controls button:hover {
+            background-color: #357ABD;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 10px;
+            margin: 40px 0;
+            color: #555;
+            font-size: 1.1em;
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: var(--primary-color);
+            animation: spin 1s ease infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .group-section {
+            background-color: var(--card-bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .group-section h2 {
+            font-family: var(--header-font);
+            color: var(--primary-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        .group-info {
+            margin-bottom: 20px;
+        }
+
+        .group-info strong {
+            margin-right: 10px;
+        }
+
+        .group-info code {
+            background-color: #e9ecef;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 1.1em;
+            word-break: break-all;
+        }
+
+        .tables-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+        
+        .warning-message {
+            background-color: var(--warning-bg-color);
+            color: var(--warning-text-color);
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #ffeeba;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+            text-align: center;
+        }
+
+        table caption {
+            font-size: 1.2em;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+
+        th, td {
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            min-width: 40px;
+        }
+
+        thead th {
+            background-color: #f1f3f5;
+            position: sticky;
+            top: 0;
+        }
+
+        td.identity {
+            background-color: var(--identity-bg-color);
+            border: 1px solid var(--identity-border-color);
+            font-weight: bold;
+        }
+
+        .gemini-summary {
+            border-top: 1px solid var(--border-color);
+            padding-top: 15px;
+        }
+
+        .gemini-summary h3 {
+            margin-top: 0;
+            color: #444;
+        }
+
+        .gemini-summary p {
+            background-color: #f8f9fa;
+            border-left: 4px solid var(--secondary-color);
+            padding: 15px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+        }
+    </style>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <script type="importmap">
+    {
+      "imports": {
+        "@google/genai": "https://esm.sh/@google/genai@^1.12.0"
+      }
+    }
+    </script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1>Finite Group Explorer</h1>
+            <p>대수학의 군(Group) 구조를 시각적으로 탐색합니다.</p>
+        </header>
+
+        <main>
+            <section class="controls">
+                <p class="controls-info">D, S, A 그룹은 m &le; 5 조건에서 생성됩니다.</p>
+                <div class="input-group">
+                    <label for="n-input">정수 n:</label>
+                    <input type="number" id="n-input" value="6" min="1">
+                </div>
+                <div class="input-group">
+                    <label for="m-input">정수 m:</label>
+                    <input type="number" id="m-input" value="3" min="1" max="10">
+                </div>
+                <button id="generate-btn">생성 및 분석</button>
+            </section>
+            
+            <div id="loading" class="hidden">
+                <div class="spinner"></div>
+                <p>Gemini가 분석 중입니다...</p>
+            </div>
+
+            <div id="results-container" class="hidden">
+                <!-- Z_n Section -->
+                <section id="zn-section" class="group-section">
+                    <h2>순환군 (Cyclic Group) \\(Z_n\\)</h2>
+                    <div class="group-info">
+                        <strong>집합:</strong> <code id="zn-set"></code>
+                    </div>
+                    <div id="zn-tables" class="tables-container"></div>
+                    <div class="gemini-summary">
+                        <h3>Gemini AI 요약</h3>
+                        <p id="zn-summary"></p>
+                    </div>
+                </section>
+
+                <!-- U(n) Section -->
+                <section id="un-section" class="group-section hidden">
+                    <h2>단위원군 (Unit Group) \\(U(n)\\)</h2>
+                     <div class="group-info">
+                        <strong>집합:</strong> <code id="un-set"></code>
+                    </div>
+                    <div id="un-tables" class="tables-container"></div>
+                     <div class="gemini-summary">
+                        <h3>Gemini AI 요약</h3>
+                        <p id="un-summary"></p>
+                    </div>
+                </section>
+
+                <!-- Z_n x Z_m Section -->
+                <section id="zn-x-zm-section" class="group-section">
+                    <h2>직접곱 (Direct Product) \\(Z_n \times Z_m\\)</h2>
+                     <div class="group-info">
+                        <strong>집합:</strong> <code id="zn-x-zm-set"></code>
+                    </div>
+                    <div id="zn-x-zm-tables" class="tables-container"></div>
+                     <div class="gemini-summary">
+                        <h3>Gemini AI 요약</h3>
+                        <p id="zn-x-zm-summary"></p>
+                    </div>
+                </section>
+                
+                <!-- D_m Section -->
+                <section id="dn-section" class="group-section">
+                    <h2>정이면체군 (Dihedral Group) \\(D_m\\)</h2>
+                    <div class="group-info">
+                        <strong>집합:</strong> <code id="dn-set"></code>
+                    </div>
+                    <div id="dn-tables" class="tables-container"></div>
+                    <div class="gemini-summary">
+                        <h3>Gemini AI 요약</h3>
+                        <p id="dn-summary"></p>
+                    </div>
+                </section>
+
+                <!-- S_m Section -->
+                <section id="sn-section" class="group-section">
+                    <h2>대칭군 (Symmetric Group) \\(S_m\\)</h2>
+                    <div id="sn-warning" class="warning-message hidden"></div>
+                    <div class="group-info">
+                        <strong>집합:</strong> <code id="sn-set"></code>
+                    </div>
+                    <div id="sn-tables" class="tables-container"></div>
+                    <div class="gemini-summary">
+                        <h3>Gemini AI 요약</h3>
+                        <p id="sn-summary"></p>
+                    </div>
+                </section>
+
+                <!-- A_m Section -->
+                <section id="an-section" class="group-section">
+                    <h2>교대군 (Alternating Group) \\(A_m\\)</h2>
+                    <div id="an-warning" class="warning-message hidden"></div>
+                    <div class="group-info">
+                        <strong>집합:</strong> <code id="an-set"></code>
+                    </div>
+                    <div id="an-tables" class="tables-container"></div>
+                    <div class="gemini-summary">
+                        <h3>Gemini AI 요약</h3>
+                        <p id="an-summary"></p>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script type="module">
+        import { GoogleGenAI } from "@google/genai";
+
+        // --- DOM Element Selectors ---
+        const nInput = document.getElementById('n-input');
+        const mInput = document.getElementById('m-input');
+        const generateBtn = document.getElementById('generate-btn');
+        const loadingIndicator = document.getElementById('loading');
+        const resultsContainer = document.getElementById('results-container');
+
+        const elements = {
+            zn: { set: document.getElementById('zn-set'), tables: document.getElementById('zn-tables'), summary: document.getElementById('zn-summary'), section: document.getElementById('zn-section') },
+            un: { set: document.getElementById('un-set'), tables: document.getElementById('un-tables'), summary: document.getElementById('un-summary'), section: document.getElementById('un-section') },
+            znxzm: { set: document.getElementById('zn-x-zm-set'), tables: document.getElementById('zn-x-zm-tables'), summary: document.getElementById('zn-x-zm-summary'), section: document.getElementById('zn-x-zm-section') },
+            dn: { set: document.getElementById('dn-set'), tables: document.getElementById('dn-tables'), summary: document.getElementById('dn-summary'), section: document.getElementById('dn-section') },
+            sn: { set: document.getElementById('sn-set'), tables: document.getElementById('sn-tables'), summary: document.getElementById('sn-summary'), section: document.getElementById('sn-section'), warning: document.getElementById('sn-warning') },
+            an: { set: document.getElementById('an-set'), tables: document.getElementById('an-tables'), summary: document.getElementById('an-summary'), section: document.getElementById('an-section'), warning: document.getElementById('an-warning') },
+        };
+
+        let ai = null;
+        try {
+            ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+        } catch (error) {
+            console.error("Failed to initialize GoogleGenAI:", error);
+            alert("API_KEY를 설정해주세요. Gemini AI 기능을 사용할 수 없습니다.");
+        }
+
+        // --- Helper Functions ---
+        const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+
+        function createTable(container, caption, operatorSymbol, elements, operation, identity, formatter) {
+            container.innerHTML = ''; // Clear previous table
+            const tableWrapper = document.createElement('div');
+            tableWrapper.className = 'table-wrapper';
+            
+            const table = document.createElement('table');
+            const tableCaption = document.createElement('caption');
+            tableCaption.innerHTML = caption;
+            table.appendChild(tableCaption);
+
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            const thOp = document.createElement('th');
+            thOp.innerHTML = operatorSymbol;
+            headerRow.appendChild(thOp);
+            elements.forEach(el => {
+                const th = document.createElement('th');
+                th.innerHTML = formatter(el);
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            elements.forEach(rowEl => {
+                const row = document.createElement('tr');
+                const thRow = document.createElement('th');
+                thRow.innerHTML = formatter(rowEl);
+                row.appendChild(thRow);
+
+                elements.forEach(colEl => {
+                    const td = document.createElement('td');
+                    const result = operation(rowEl, colEl);
+                    td.innerHTML = formatter(result);
+                    
+                    if (JSON.stringify(result) === JSON.stringify(identity)) {
+                        td.classList.add('identity');
+                    }
+                    row.appendChild(td);
+                });
+                tbody.appendChild(row);
+            });
+            table.appendChild(tbody);
+            tableWrapper.appendChild(table);
+            container.appendChild(tableWrapper);
+        }
+
+        // --- Permutation Helpers ---
+        function getPermutations(n) {
+            if (n === 0) return [[]];
+            const arr = Array.from({ length: n }, (_, i) => i);
+            const result = [];
+            function heap(k, a) {
+                if (k === 1) {
+                    result.push([...a]);
+                    return;
+                }
+                heap(k - 1, a);
+                for (let i = 0; i < k - 1; i++) {
+                    if (k % 2 === 0) {
+                        [a[i], a[k - 1]] = [a[k - 1], a[i]];
+                    } else {
+                        [a[0], a[k - 1]] = [a[k - 1], a[0]];
+                    }
+                    heap(k - 1, a);
+                }
+            }
+            heap(n, arr);
+            return result;
+        }
+
+        function arrayToCycleString(perm) {
+            const n = perm.length;
+            if (n === 0) return '()';
+            const visited = new Array(n).fill(false);
+            let cycles = [];
+            for (let i = 0; i < n; i++) {
+                if (!visited[i]) {
+                    let cycle = [];
+                    let j = i;
+                    while (!visited[j]) {
+                        visited[j] = true;
+                        cycle.push(j + 1);
+                        j = perm[j];
+                    }
+                    if (cycle.length > 1) {
+                        cycles.push(`(${cycle.join(' ')})`);
+                    }
+                }
+            }
+            return cycles.length > 0 ? cycles.join('') : '()';
+        }
+
+        function countCycles(perm) {
+            const n = perm.length;
+            const visited = new Array(n).fill(false);
+            let cycleCount = 0;
+            for (let i = 0; i < n; i++) {
+                if (!visited[i]) {
+                    cycleCount++;
+                    let j = i;
+                    while (!visited[j]) {
+                        visited[j] = true;
+                        j = perm[j];
+                    }
+                }
+            }
+            return cycleCount;
+        }
+        
+        function isEvenPermutation(perm) {
+            const n = perm.length;
+            const numCycles = countCycles(perm);
+            return (n - numCycles) % 2 === 0;
+        }
+
+        function multiplyPerms(p1, p2) {
+            const n = p1.length;
+            const result = new Array(n);
+            for (let i = 0; i < n; i++) {
+                result[i] = p1[p2[i]];
+            }
+            return result;
+        }
+
+        async function fetchGeminiSummary(prompt) {
+            if (!ai || !prompt) return "정보를 가져올 수 없습니다.";
+            try {
+                const response = await ai.models.generateContent({
+                    model: 'gemini-2.5-flash',
+                    contents: prompt,
+                    config: {
+                        systemInstruction: "You are an expert in abstract algebra. Summarize the given topic concisely in Korean for a university student. Use markdown for formatting and ensure all mathematical notations are in MathJax/LaTeX format (e.g., \\(Z_n\\), \\(a \\circ b\\)).",
+                    }
+                });
+                return response.text;
+            } catch (error) {
+                console.error("Gemini API call failed:", error);
+                return "정보를 요약하는 중 오류가 발생했습니다.";
+            }
+        }
+
+        async function generateAndDisplay() {
+            const n = parseInt(nInput.value, 10);
+            const m = parseInt(mInput.value, 10);
+
+            if (isNaN(n) || n <= 0 || isNaN(m) || m <= 0) {
+                alert("n과 m은 1 이상의 정수여야 합니다.");
+                return;
+            }
+            
+            loadingIndicator.classList.remove('hidden');
+            resultsContainer.classList.add('hidden');
+            Object.values(elements).forEach(group => {
+                if(group.tables) group.tables.innerHTML = '';
+                if(group.summary) group.summary.innerHTML = '...';
+                if(group.set) group.set.innerHTML = '';
+                if(group.warning) group.warning.classList.add('hidden');
+            });
+
+            const mathJaxInstruction = "모든 수학 기호는 MathJax/LaTeX 형식(예: \\\\(Z_n\\\\), \\\\(a+b\\\\))으로 작성해줘."
+            const prompts = {};
+
+            // --- 1. Z_n ---
+            const znElements = Array.from({ length: n }, (_, i) => i);
+            elements.zn.set.innerHTML = `\\(\\{${znElements.join(', ')}\\}\\)`;
+            const add_zn = (a, b) => (a + b) % n;
+            const mul_zn = (a, b) => (a * b) % n;
+            createTable(elements.zn.tables, `덧셈 \\(\\pmod{${n}}\\))`, '\\(+\\)', znElements, add_zn, 0, v => `\\(${v}\\)`);
+            createTable(elements.zn.tables, `곱셈 \\(\\pmod{${n}}\\))`, '\\(\\times\\)', znElements, mul_zn, 1, v => `\\(${v}\\)`);
+            prompts.zn = `순환군 \\(Z_${n}\\) (정수 덧셈군 modulo n)의 구조와 주요 특징을 요약해줘. 군의 위수, 생성원, 그리고 부분군에 대해 설명해줘. ${mathJaxInstruction}`;
+            
+            // --- 2. U(n) ---
+            const unElements = znElements.filter(k => gcd(k, n) === 1 && k > 0);
+            if (unElements.length > 0 && n > 1) {
+                elements.un.section.classList.remove('hidden');
+                elements.un.set.innerHTML = `\\(\\{${unElements.join(', ')}\\}\\)`;
+                const mul_un = (a, b) => (a * b) % n;
+                createTable(elements.un.tables, `곱셈 \\(\\pmod{${n}}\\))`, '\\(\\times\\)', unElements, mul_un, 1, v => `\\(${v}\\)`);
+                prompts.un = `n=${n}일 때의 단위원군 \\(U(${n})\\) (곱셈군 modulo n)의 구조와 주요 특징을 요약해줘. 군의 원소를 찾는 방법, 위수, 그리고 순환군인지 여부를 설명해줘. ${mathJaxInstruction}`;
+            } else {
+                elements.un.section.classList.add('hidden');
+            }
+            
+            // --- 3. Z_n x Z_m ---
+            const znxzmElements = [];
+            for (let i = 0; i < n; i++) { for (let j = 0; j < m; j++) { znxzmElements.push([i, j]); }}
+            elements.znxzm.set.innerHTML = `\\(\\{${znxzmElements.map(p => `(${p[0]},${p[1]})`).join(', ')}\\}\\)`;
+            const add_znxzm = (a, b) => [(a[0] + b[0]) % n, (a[1] + b[1]) % m];
+            const mul_znxzm = (a, b) => [(a[0] * b[0]) % n, (a[1] * b[1]) % m];
+            const pairFormatter = p => `\\((${p[0]}, ${p[1]})\\)`;
+            createTable(elements.znxzm.tables, '덧셈', '\\(+\\)', znxzmElements, add_znxzm, [0, 0], pairFormatter);
+            createTable(elements.znxzm.tables, '곱셈', '\\(\\times\\)', znxzmElements, mul_znxzm, [1, 1], pairFormatter);
+            prompts.znxzm = `직접곱 \\(Z_${n} \\times Z_${m}\\)의 구조와 주요 특징을 요약해줘. 원소의 형태, 군 연산, 위수, 그리고 \\(Z_{${n*m}}\\)과의 관계(언제 동형이 되는지)에 대해 설명해줘. ${mathJaxInstruction}`;
+
+            // --- 4. D_m ---
+            if (m >= 1) {
+                const rotations = Array.from({length: m}, (_, i) => ({isRef: false, power: i}));
+                const reflections = Array.from({length: m}, (_, i) => ({isRef: true, power: i}));
+                const dmElements = [...rotations, ...reflections];
+                const dmFormatter = el => {
+                    if (!el.isRef) { // Rotation r^i
+                        if (el.power === 0) return '\\(e\\)';
+                        if (el.power === 1) return '\\(r\\)';
+                        return `\\(r^{${el.power}}\\)`;
+                    } else { // Reflection sr^i
+                        if (el.power === 0) return '\\(s\\)';
+                        if (el.power === 1) return '\\(sr\\)';
+                        return `\\(sr^{${el.power}}\\)`;
+                    }
+                };
+                elements.dn.set.innerHTML = `\\(\\{${dmElements.map(dmFormatter).join(', ')}\\}\\)`;
+                const mul_dm = (e1, e2) => {
+                    if (!e1.isRef && !e2.isRef) return { isRef: false, power: (e1.power + e2.power) % m };
+                    if (!e1.isRef && e2.isRef) return { isRef: true, power: (e2.power - e1.power + m) % m };
+                    if (e1.isRef && !e2.isRef) return { isRef: true, power: (e1.power + e2.power) % m };
+                    if (e1.isRef && e2.isRef) return { isRef: false, power: (e2.power - e1.power + m) % m };
+                };
+                const dmIdentity = {isRef: false, power: 0};
+                createTable(elements.dn.tables, '합성', '\\(\\circ\\)', dmElements, mul_dm, dmIdentity, dmFormatter);
+                prompts.dn = `정이면체군 \\(D_{${m}}\\)의 구조를 요약해줘. 원소(회전과 대칭)의 형태, 군의 위수, 생성원(r, s)과 관계식, 그리고 기하학적 의미에 대해 설명해줘. ${mathJaxInstruction}`;
+            }
+
+            // --- 5 & 6. S_m and A_m ---
+            if (m > 5) {
+                ['sn', 'an'].forEach(key => {
+                    elements[key].warning.textContent = `m=${m}이 너무 큽니다. 표를 생성하려면 m을 5 이하로 설정해주세요.`;
+                    elements[key].warning.classList.remove('hidden');
+                });
+                prompts.sn = `대칭군 \\(S_{${m}}\\)의 일반적인 구조에 대해 설명해줘. 군의 위수, 원소의 형태(순열), 그리고 교대군과의 관계를 설명해줘. ${mathJaxInstruction}`;
+                prompts.an = `교대군 \\(A_{${m}}\\)의 일반적인 구조에 대해 설명해줘. 군의 위수, 원소의 정의(짝순열), 그리고 단순군(simple group)으로서의 중요성을 설명해줘. ${mathJaxInstruction}`;
+            } else if (m > 0) {
+                const perms = getPermutations(m);
+                const snElements = perms.map(p => ({ perm: p, str: arrayToCycleString(p) }));
+                snElements.sort((a,b) => a.perm.length - b.perm.length || a.str.length - b.str.length || a.str.localeCompare(b.str));
+                const snFormatter = el => `\\(${el.str}\\)`;
+                
+                elements.sn.set.innerHTML = `\\(\\{${snElements.map(e => e.str).join(', ')}\\}\\)`;
+                const mul_sn = (e1, e2) => {
+                    const resPerm = multiplyPerms(e1.perm, e2.perm);
+                    return snElements.find(e => e.perm.every((v, i) => v === resPerm[i]));
+                };
+                const snIdentity = snElements.find(e => e.str === '()');
+                if (snIdentity) {
+                   createTable(elements.sn.tables, '합성', '\\(\\circ\\)', snElements, mul_sn, snIdentity, snFormatter);
+                }
+                prompts.sn = `대칭군 \\(S_{${m}}\\)의 구조를 요약해줘. 군의 위수, 원소, 순환 표기법, 그리고 부분군에 대해 설명해줘. ${mathJaxInstruction}`;
+                
+                const anElements = snElements.filter(e => isEvenPermutation(e.perm));
+                elements.an.set.innerHTML = `\\(\\{${anElements.map(e => e.str).join(', ')}\\}\\)`;
+                if(anElements.length > 0 && snIdentity) {
+                   createTable(elements.an.tables, '합성', '\\(\\circ\\)', anElements, mul_sn, snIdentity, snFormatter);
+                }
+                prompts.an = `교대군 \\(A_{${m}}\\)의 구조를 요약해줘. 군의 위수, 원소(짝순열), 그리고 \\(S_{${m}}\\)의 부분군으로서의 특징을 설명해줘. ${mathJaxInstruction}`;
+            }
+
+            // --- Fetch all summaries ---
+            try {
+                const [znRes, unRes, znxzmRes, dnRes, snRes, anRes] = await Promise.all([
+                    fetchGeminiSummary(prompts.zn),
+                    prompts.un ? fetchGeminiSummary(prompts.un) : Promise.resolve(""),
+                    fetchGeminiSummary(prompts.znxzm),
+                    fetchGeminiSummary(prompts.dn),
+                    fetchGeminiSummary(prompts.sn),
+                    fetchGeminiSummary(prompts.an),
+                ]);
+                
+                elements.zn.summary.innerHTML = znRes;
+                if (elements.un.section && !elements.un.section.classList.contains('hidden')) {
+                    elements.un.summary.innerHTML = unRes;
+                }
+                elements.znxzm.summary.innerHTML = znxzmRes;
+                elements.dn.summary.innerHTML = dnRes;
+                elements.sn.summary.innerHTML = snRes;
+                elements.an.summary.innerHTML = anRes;
+
+            } catch (error) {
+                console.error("Failed to fetch all summaries:", error);
+                const errorMsg = "요약 정보를 가져오는 데 실패했습니다.";
+                Object.values(elements).forEach(group => {
+                    if(group.summary) group.summary.innerHTML = errorMsg;
+                });
+            }
+
+            loadingIndicator.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+
+            if (window.MathJax) {
+                // Typeset the entire results container to render all new MathJax content
+                await window.MathJax.typesetPromise([resultsContainer]);
+            }
+        }
+        
+        generateBtn.addEventListener('click', generateAndDisplay);
+        
+        // Initial generation on page load with default values
+        document.addEventListener('DOMContentLoaded', () => {
+             generateAndDisplay();
+        });
+
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
